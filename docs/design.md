@@ -63,6 +63,30 @@ Entry: `if_http_service_extension~handle_request` calls `zcl_axp_cloud=>serve( s
 - `ZAXP_DEMO_HTTP` runs in dev mode and the webhook secret is in code: change both before any other use.
 - Optional decimals as strings (done inside ACAP with `IEEE754Compatible`). Server-sent events need `IF_HTTP_SERVICE_EXTENSION_SSE`: released on the public cloud, not permitted on the test system.
 
+### Versions
+| What | Version | Source |
+| --- | --- | --- |
+| Test system, and lowest release supported | SAP S/4HANA 2025 FPS00 on premise: ABAP 8.16, kernel 9.16, the language level of cloud release 2508 | [ABAP Release Mapping](https://help.sap.com/docs/abap-cloud/abap-keywords/abap-release-mapping) |
+| ABAP language, read up to | ABAP 9.21 (cloud release 2611). 9.17 to 9.21 come on premise with ABAP 8.24 | [ABAP Release News](https://help.sap.com/docs/abap-cloud/abap-keywords/abap-release-news) |
+| SAP's plans, read in | December 2026, without the chapter on AI | [ABAP Cloud Roadmap Information](https://help.sap.com/docs/abap-cross-product/roadmap-info/abap-cloud-roadmap-information) |
+
+To bring this up to date: read the release news after the version above and the roadmap again (an item leaves the roadmap for a product once it is delivered there). What makes AXP simpler or closes a gap goes into the table below, with SAP's title, a link and the release. When the lowest release is raised, go through the table: what the new release has can be done. Then change the versions here.
+
+### Technical debt and newer releases
+Each row raises the lowest release AXP runs on, so none is done while S/4HANA 2025 is supported. The numbers include test classes. ABAP 8.24 is the on-premise release after S/4HANA 2025.
+
+| What | SAP's item | Available |
+| --- | --- | --- |
+| **Commits kept out of a request.** A handler's own `COMMIT WORK`, an outbound HTTP call, an RFC or a `WAIT` commits what was written so far, and the rollback of a failed request no longer undoes it (ADR 001). A blocked standard connection could prevent this | [Method for Preventing Commits with `IF_ABAP_SQL_CONNECTION`](https://help.sap.com/docs/abap-cloud/abap-keywords/news-for-abap-release-9-19): `SET_BLOCK_COMMIT`, on the connection of `CL_ABAP_SQL_CONNECTION_BUILDER=>DEFAULT( )` | Cloud 2605, on premise ABAP 8.24 |
+| Conditions without `= abap_true` (part of 80 places) | [Data Objects as Relational Expressions](https://help.sap.com/docs/abap-cloud/abap-keywords/news-for-abap-release-9-19) | Cloud 2605, on premise ABAP 8.24 |
+| No `xsdbool( )` (31 places) | [Boolean Value Expressions](https://help.sap.com/docs/abap-cloud/abap-keywords/news-for-abap-release-9-21) ([examples](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/37_Logical_Expressions_and_Functions.md#boolean-value-expressions)) | Cloud 2611, on premise ABAP 8.24 |
+| The Boolean type instead of `abap_bool` (61 places) | [New ABAP Boolean Datatype B](https://help.sap.com/docs/abap-cross-product/roadmap-info/implementation#abap) | BTP and Public 2702, S/4HANA 2027 |
+
+To try with `SET_BLOCK_COMMIT`, because SAP's documentation does not say it:
+- What a blocked commit does: is it ignored, an exception, or a runtime error? An error is only useful if AXP can answer it with 500.
+- Whether the block also covers `COMMIT ENTITIES`, and how it is lifted before the response is sent, which commits.
+- It has to be optional: ACAP commits on purpose (`$batch`, background jobs, messages of a refused draft), and so do handlers that use EML.
+
 ## 8. SAP objects used (all released; ATC `ABAP_CLOUD_READINESS` clean)
 HTTP: `IF_HTTP_SERVICE_EXTENSION`, `IF_WEB_HTTP_REQUEST/RESPONSE`, `CX_WEB_MESSAGE_ERROR`, `CL_WEB_HTTP_UTILITY`, `CL_HTTP_SERVICE_UTILITY`. JSON: `/UI2/CL_JSON`, `CL_SXML_STRING_READER/WRITER`, `IF_SXML*`, `CX_SXML_PARSE_ERROR`. Conversion and hashes: `CL_ABAP_CONV_CODEPAGE`, `CL_ABAP_GZIP`, `CL_ABAP_MESSAGE_DIGEST`, `CL_ABAP_HMAC`. Patterns and types: `CL_ABAP_REGEX`, `CL_ABAP_MATCHER`, RTTI classes, `CL_ABAP_CHAR_UTILITIES`. Utilities: `XCO_CP`, `XCO_CP_CHARACTER`. Logging: `CL_BALI_*`. Tests: `CL_ABAP_UNIT_ASSERT` (not `CL_OSQL_TEST_ENVIRONMENT`: it does not find table entities on the test system).
 
